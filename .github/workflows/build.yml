@@ -1,0 +1,31 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release --locked
+      - run: Copy-Item target/release/catpopup.exe CatPopup.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CatPopup
+          path: CatPopup.exe
+      - name: Publish to the "latest" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest CatPopup.exe --title "Cat Popup" --target "$GITHUB_SHA" \
+            --notes "Download CatPopup.exe and run it. It installs itself (no admin needed) and starts with Windows. A random cat pops up about every two hours; press Ctrl+Alt+Shift+C for one on demand. Uninstall from Settings → Apps."
